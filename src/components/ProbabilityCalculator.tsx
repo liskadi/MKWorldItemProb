@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ITEMS_BY_KEY, MKW_DATA } from '../data/mkwData';
-import type { TableId } from '../types/mkw';
+import type { RoomItemState, TableId } from '../types/mkw';
 import {
+  ORBITING_TRIPLES,
   computeColumnDistribution,
+  computeDoubleBoxTargetPct,
   getPhaseForSeconds,
   ordinal,
 } from '../utils/lotteryEngine';
@@ -24,12 +26,27 @@ const PHASE_CHIPS = [
   { seconds: 0, label: '0s–25s (P1)', pid: 1 },
   { seconds: 25, label: '25s–30s (P2)', pid: 2 },
   { seconds: 30, label: '30s–35s (P3)', pid: 3 },
-  { seconds: 35, label: '35s–45s (P4)', pid: 4 },
-  { seconds: 45, label: '45s+ (P5)', pid: 5 },
+  { seconds: 35, label: '35s+ (P4)', pid: 4 },
 ];
 
 const TABLE_SOURCE_TOOLTIP =
   'Standard Race: The primary item probability table used by human players in Grand Prix, VS Race, and Online Race modes.\nCPU/AI Racers: The dedicated item probability table used by computer-controlled (COM) opponents.';
+
+const COOLDOWN_TOGGLE_ITEMS = ['Thunder', 'KouraB', 'Kameck', 'Gesso'] as const;
+
+const PRIMARY_ROOM_ITEMS = [
+  'Killer',
+  'KouraB',
+  'Thunder',
+  'Kameck',
+  'Gesso',
+  'CoinBox',
+  'KouraC',
+  'Teresa',
+  'MegaKinoko',
+] as const;
+
+const SECONDARY_ROOM_ITEMS = ['Boomerang', 'FireBall', 'IceBall', 'Star', 'Bomhei'] as const;
 
 export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
   calcState,
@@ -37,6 +54,14 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
 }) => {
   const [heldItemKey, setHeldItemKey] = useState<string>('None');
   const [distanceMeters, setDistanceMeters] = useState<number>(0);
+  const [heldByOthers, setHeldByOthers] = useState<Record<string, number>>({});
+  const [onCooldown, setOnCooldown] = useState<string[]>([]);
+  const [showMoreRoomItems, setShowMoreRoomItems] = useState<boolean>(false);
+
+  const roomState = useMemo<RoomItemState>(
+    () => ({ heldByOthers, onCooldown }),
+    [heldByOthers, onCooldown]
+  );
 
   const { itemKey, placement, lobbySize, seconds, tableId } = calcState;
   const [lobbyInputStr, setLobbyInputStr] = useState<string>(String(lobbySize));
@@ -45,7 +70,7 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
     setLobbyInputStr(String(lobbySize));
   }, [lobbySize]);
 
-  const item = ITEMS_BY_KEY[itemKey];
+  const item = ITEMS_BY_KEY[itemKey] ?? MKW_DATA.items[0];
   const ph = getPhaseForSeconds(seconds);
 
   const dist = useMemo(
@@ -57,29 +82,30 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
         tableId,
         heldItemKey,
         distanceMeters,
+        roomState,
       }),
-    [placement, lobbySize, seconds, tableId, heldItemKey, distanceMeters]
+    [placement, lobbySize, seconds, tableId, heldItemKey, distanceMeters, roomState]
   );
 
   const itemRes = dist.items[item.key];
   const pct = itemRes.pct;
 
-  let doubleBoxPct = 0;
-  if (pct > 0 && dist.totalWeight > 0) {
-    let secondSlotMissHit = 0;
-    for (const other of MKW_DATA.items) {
-      if (other.key === item.key) continue;
-      const otherWeight = dist.items[other.key].effectiveWeight;
-      if (otherWeight <= 0) continue;
-
-      const slot2Total = dist.totalWeight - (other.canHaveSameItem ? 0 : otherWeight);
-      if (slot2Total > 0) {
-        secondSlotMissHit +=
-          (otherWeight / dist.totalWeight) * (itemRes.effectiveWeight / slot2Total);
-      }
-    }
-    doubleBoxPct = pct + secondSlotMissHit * 100;
-  }
+  const doubleBoxPct = useMemo(
+    () =>
+      computeDoubleBoxTargetPct(
+        {
+          placement,
+          lobbySize,
+          seconds,
+          tableId,
+          heldItemKey,
+          distanceMeters,
+          roomState,
+        },
+        item.key
+      ),
+    [placement, lobbySize, seconds, tableId, heldItemKey, distanceMeters, roomState, item.key]
+  );
 
   const placementBars = useMemo(
     () =>
@@ -92,6 +118,7 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
           tableId,
           heldItemKey,
           distanceMeters,
+          roomState,
         });
         return {
           placement: p,
@@ -100,8 +127,39 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
           pct: pDist.items[item.key].pct,
         };
       }),
-    [lobbySize, seconds, tableId, heldItemKey, distanceMeters, item.key]
+    [lobbySize, seconds, tableId, heldItemKey, distanceMeters, roomState, item.key]
   );
+
+  const activeHeldTotal = Object.values(heldByOthers).reduce((sum, n) => sum + n, 0);
+  const hasActiveRoomState = activeHeldTotal > 0 || onCooldown.length > 0;
+  const blockedByRoomCount = MKW_DATA.items.filter((it) => {
+    const st = dist.items[it.key]?.status ?? '';
+    return st.startsWith('Blocked (Room actor cap') || st.includes('global cooldown');
+  }).length;
+
+  const setRoomItemCount = (key: string, nextCount: number, maxCap: number) => {
+    const clamped = Math.max(0, Math.min(maxCap, nextCount));
+    setHeldByOthers((prev) => {
+      if (clamped === 0) {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      return { ...prev, [key]: clamped };
+    });
+  };
+
+  const toggleCooldownItem = (key: string) => {
+    setOnCooldown((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const resetRoomState = () => {
+    setHeldByOthers({});
+    setOnCooldown([]);
+  };
 
   const sortedRouletteItems = MKW_DATA.items
     .map((it) => ({ item: it, res: dist.items[it.key] }))
@@ -141,8 +199,8 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
           <div className="section-eyebrow">03 • REAL-TIME SCENARIO SIMULATOR &amp; ODDS ENGINE</div>
           <h2>Interactive Item Probability Calculator</h2>
           <p className="panel-desc">
-            Configure your exact placement, target item, race phase, and held Slot 1 item (simulating duplicate slot
-            prevention) to compute exact single-box and double-box pull odds.
+            Configure placement, target item, race phase, Slot 1 inventory (duplicate &amp; orbiting-triple lockouts),
+            and other players&apos; held items or active pull-start cooldowns to compute exact conditional pull odds.
           </p>
         </div>
       </div>
@@ -236,7 +294,7 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
           <div className="form-group">
             <label
               htmlFor="calc-held-select"
-              title="All items except Single Mushroom block pulling a duplicate in Slot 2 while held in Slot 1."
+              title="In Standard Race, holding an item in Slot 1 blocks pulling a duplicate in Slot 2; holding any orbiting triple (Triple Bananas, Triple Green Shells, or Triple Red Shells) also blocks the other two orbiting triples."
             >
               Item Already Held in Slot 1
             </label>
@@ -247,12 +305,26 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
               onChange={(e) => setHeldItemKey(e.target.value)}
             >
               <option value="None">None (Empty Slot 1 / Fresh Pull)</option>
-              {MKW_DATA.items.map((it) => (
-                <option key={it.key} value={it.key}>
-                  {it.name} ({it.canHaveSameItem ? 'Duplicate Allowed' : 'Blocks Slot 2 Duplicate'})
-                </option>
-              ))}
+              {MKW_DATA.items.map((it) => {
+                const ruleNote = ORBITING_TRIPLES.has(it.key)
+                  ? 'Blocks All Orbiting Triples'
+                  : it.key === 'Kinoko3'
+                    ? 'Blocks Triple Shrooms Only (Orbiting Triples OK)'
+                    : it.canHaveSameItem
+                      ? 'Duplicate Allowed'
+                      : 'Blocks Slot 2 Duplicate';
+                return (
+                  <option key={it.key} value={it.key}>
+                    {it.name} ({ruleNote})
+                  </option>
+                );
+              })}
             </select>
+            {ORBITING_TRIPLES.has(heldItemKey) && (
+              <div className="orbiting-triple-hint">
+                Orbiting triple rule active: Slot 2 cannot roll Triple Bananas, Triple Green Shells, or Triple Red Shells. Triple Mushrooms are exempt and can still roll.
+              </div>
+            )}
           </div>
 
           <div className="form-row-2">
@@ -283,7 +355,7 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
             <div className="form-group">
               <label
                 htmlFor="calc-distance-input"
-                title="When you fall 250m or further behind 1st place, the game can promote your item pool toward deeper comeback positions."
+                title="Falling past your placement's FarDistance threshold behind 1st (250m in 2nd + 50m per place, up to 1300m in 23rd) promotes your pool by +1 tier plus +1 per additional 75m in both Standard and Dynamic modes."
               >
                 Distance Behind 1st (m) ⓘ
               </label>
@@ -298,6 +370,122 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
                 onChange={(e) => setDistanceMeters(Math.max(0, Number(e.target.value) || 0))}
               />
             </div>
+          </div>
+
+          <hr className="calc-divider" />
+
+          <div className="room-state-header">
+            <h3 className="calc-subheading">3. Room State (Others&apos; Items &amp; Cooldowns)</h3>
+            {hasActiveRoomState && (
+              <button type="button" className="room-reset-btn" onClick={resetRoomState}>
+                Reset Room
+              </button>
+            )}
+          </div>
+
+          <div className="form-group">
+            <label
+              title="Global cooldowns start when the item is pulled (not used). Online matches subtract 4s (86s / 41s / 26s)."
+            >
+              Active Global Cooldowns (Started on Pull)
+            </label>
+            <div className="cooldown-toggle-grid">
+              {COOLDOWN_TOGGLE_ITEMS.map((key) => {
+                const meta = ITEMS_BY_KEY[key];
+                if (!meta) return null;
+                const isActive = onCooldown.includes(key);
+                const onlineSec = Math.max(0, meta.cooldownSeconds - 4);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`cooldown-toggle-btn ${isActive ? 'active' : ''}`}
+                    onClick={() => toggleCooldownItem(key)}
+                    title={`${meta.name}: ${meta.cooldownSeconds}s offline / ${onlineSec}s online cooldown starting when pulled`}
+                  >
+                    <img src={meta.icon} alt="" className="room-item-icon" />
+                    <span className="cooldown-btn-text">
+                      <strong>{meta.name}</strong>
+                      <small>
+                        {meta.cooldownSeconds}s ({onlineSec}s OL)
+                      </small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label
+              title="Adjust how many racers in the room currently hold or have active instances of cap-limited items."
+            >
+              Held / Active by Other Players
+            </label>
+            <div className="room-stepper-list">
+              {[...PRIMARY_ROOM_ITEMS, ...(showMoreRoomItems ? SECONDARY_ROOM_ITEMS : [])].map(
+                (key) => {
+                  const meta = ITEMS_BY_KEY[key];
+                  if (!meta) return null;
+                  const maxCap = lobbySize <= 12 ? meta.maxHolders12P : meta.maxHolders24P;
+                  const count = Math.min(heldByOthers[key] ?? 0, maxCap);
+                  const isAtCap = count >= maxCap;
+                  return (
+                    <div
+                      key={key}
+                      className={`room-stepper-row ${count > 0 ? 'has-count' : ''} ${
+                        isAtCap ? 'at-cap' : ''
+                      }`}
+                    >
+                      <div className="room-stepper-info">
+                        <img src={meta.icon} alt="" className="room-item-icon" />
+                        <span className="room-stepper-name">{meta.name}</span>
+                        <span className="room-stepper-cap">
+                          {count}/{maxCap}
+                        </span>
+                      </div>
+                      <div className="stepper-controls">
+                        <button
+                          type="button"
+                          className="stepper-btn"
+                          disabled={count === 0}
+                          onClick={() => setRoomItemCount(key, count - 1, maxCap)}
+                          aria-label={`Decrease ${meta.name} held by others`}
+                        >
+                          −
+                        </button>
+                        <button
+                          type="button"
+                          className="stepper-btn"
+                          disabled={isAtCap}
+                          onClick={() => setRoomItemCount(key, count + 1, maxCap)}
+                          aria-label={`Increase ${meta.name} held by others`}
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          className={`stepper-cap-btn ${isAtCap ? 'active' : ''}`}
+                          onClick={() => setRoomItemCount(key, isAtCap ? 0 : maxCap, maxCap)}
+                          title={isAtCap ? 'Clear cap' : `Set to room cap (${maxCap})`}
+                        >
+                          Cap
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+              )}
+            </div>
+            <button
+              type="button"
+              className="room-more-btn"
+              onClick={() => setShowMoreRoomItems((prev) => !prev)}
+            >
+              {showMoreRoomItems
+                ? 'Hide Extra Items'
+                : `Show More Cap-Limited Items (+${SECONDARY_ROOM_ITEMS.length})`}
+            </button>
           </div>
         </div>
 
@@ -333,6 +521,13 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
                       Effective Pool: {ordinal(rankInfo.finalRank)}
                     </span>
                   )}
+                  {blockedByRoomCount > 0 ? (
+                    <span className="clamp-pill">
+                      Room State: {blockedByRoomCount} item{blockedByRoomCount === 1 ? '' : 's'} blocked
+                    </span>
+                  ) : (
+                    hasActiveRoomState && <span className="version-pill">Room State Active</span>
+                  )}
                 </div>
                 <p className="hero-item-notes">{item.notes}</p>
               </div>
@@ -351,9 +546,15 @@ export const ProbabilityCalculator: React.FC<ProbabilityCalculatorProps> = ({
               </div>
 
               <div className="hero-stat hero-stat-divider">
-                <span className="hero-stat-label">Double Item Box (≥1)</span>
+                <span className="hero-stat-label">
+                  {heldItemKey !== 'None' ? 'Double Box (Slot 2 Only)' : 'Double Item Box (≥1)'}
+                </span>
                 <span className="hero-stat-secondary">{doubleBoxPct.toFixed(2)}%</span>
-                <span className="hero-stat-sub">Exact 2-Slot Non-Duplicate Odds</span>
+                <span className="hero-stat-sub">
+                  {heldItemKey !== 'None'
+                    ? 'Slot 1 already occupied'
+                    : 'Exact 2-Slot Non-Duplicate Odds'}
+                </span>
                 <span className="hero-stat-sub">
                   Max Held ({lobbySize <= 12 ? '12P' : '24P'}):{' '}
                   {lobbySize <= 12 ? item.maxHolders12P : item.maxHolders24P} racers

@@ -706,7 +706,7 @@ body::before {
 
 .phase-tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(175px, 1fr));
+  grid-template-columns: repeat(4, minmax(175px, 1fr));
   gap: 10px;
 }
 
@@ -1516,6 +1516,20 @@ tr:hover .matrix-item-icon {
   border: 1px solid rgba(165, 180, 224, 0.2);
 }
 
+.rule-tag.triple {
+  background: rgba(251, 146, 60, 0.18);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.45);
+}
+
+.cooldown-sub {
+  display: inline-block;
+  margin-left: 3px;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
 /* ==========================================================================
    Section 3: Interactive Probability Calculator (Locked Box Height)
    ========================================================================== */
@@ -1617,7 +1631,7 @@ tr:hover .matrix-item-icon {
 
 .phase-quick-chips {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   margin-top: 2px;
 }
@@ -2725,6 +2739,234 @@ tr:hover .matrix-item-icon {
   }
 }
 
+.orbiting-triple-hint {
+  margin-top: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(251, 146, 60, 0.12);
+  border: 1px solid rgba(251, 146, 60, 0.35);
+  color: #fed7aa;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.room-state-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-state-header .calc-subheading {
+  flex: 1;
+}
+
+.room-reset-btn {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  white-space: nowrap;
+}
+
+.room-reset-btn:hover {
+  background: rgba(248, 113, 113, 0.26);
+}
+
+.cooldown-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.cooldown-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(165, 180, 224, 0.22);
+  background: rgba(15, 20, 44, 0.85);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cooldown-toggle-btn:hover {
+  border-color: rgba(0, 212, 255, 0.45);
+  background: rgba(25, 34, 72, 0.9);
+}
+
+.cooldown-toggle-btn.active {
+  border-color: rgba(251, 146, 60, 0.75);
+  background: rgba(251, 146, 60, 0.18);
+  box-shadow: inset 0 0 10px rgba(251, 146, 60, 0.16);
+}
+
+.cooldown-btn-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cooldown-btn-text strong {
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cooldown-btn-text small {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.cooldown-toggle-btn.active .cooldown-btn-text small {
+  color: #fed7aa;
+}
+
+.room-item-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.room-stepper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.room-stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(165, 180, 224, 0.16);
+  background: rgba(13, 18, 40, 0.78);
+}
+
+.room-stepper-row.has-count {
+  border-color: rgba(0, 212, 255, 0.4);
+  background: rgba(0, 212, 255, 0.08);
+}
+
+.room-stepper-row.at-cap {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.room-stepper-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.room-stepper-name {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.room-stepper-cap {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding-right: 4px;
+}
+
+.room-stepper-row.at-cap .room-stepper-cap {
+  color: #fca5a5;
+}
+
+.stepper-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.stepper-btn,
+.stepper-cap-btn {
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(165, 180, 224, 0.25);
+  background: rgba(26, 34, 72, 0.9);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.stepper-btn {
+  width: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepper-cap-btn {
+  padding: 0 7px;
+  font-size: 0.68rem;
+}
+
+.stepper-btn:hover:not(:disabled),
+.stepper-cap-btn:hover {
+  border-color: rgba(0, 212, 255, 0.6);
+  background: rgba(38, 50, 102, 0.95);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stepper-cap-btn.active {
+  border-color: rgba(248, 113, 113, 0.65);
+  background: rgba(248, 113, 113, 0.25);
+  color: #fecaca;
+}
+
+.room-more-btn {
+  margin-top: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(165, 180, 224, 0.32);
+  background: rgba(18, 25, 56, 0.55);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.room-more-btn:hover {
+  border-color: rgba(0, 212, 255, 0.55);
+  color: var(--text-primary);
+}
+
 @media (max-width: 520px) {
   .container {
     padding: 0 8px;
@@ -2794,8 +3036,12 @@ tr:hover .matrix-item-icon {
     gap: 12px;
   }
 
+  .cooldown-toggle-grid {
+    grid-template-columns: 1fr;
+  }
+
   .phase-quick-chips {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .hero-metrics-side {

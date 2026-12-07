@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MKW_DATA } from '../data/mkwData';
 import type { AvailabilityFilter, PlayerCountOption } from '../types/mkw';
-import { ordinal } from '../utils/lotteryEngine';
+import { ORBITING_TRIPLES, ordinal } from '../utils/lotteryEngine';
 import { useStickyThead } from '../utils/useStickyThead';
 
 const TOTAL_COOLDOWN_ITEMS = MKW_DATA.items.filter((i) => i.cooldownSeconds > 0).length;
@@ -34,7 +34,7 @@ export const AvailabilityTable: React.FC = () => {
           <h2>Item Availability, Pool Caps &amp; Cooldown Timers</h2>
           <p className="panel-desc">
             Maximum simultaneous items that can be held/active in a race, exact opening lockout times when each item
-            first becomes available, and global post-use cooldown timers. Hover over any column header for details.
+            first becomes available, and pull-start global cooldown timers (4s shorter online). Hover over any column header for details.
           </p>
         </div>
 
@@ -74,7 +74,6 @@ export const AvailabilityTable: React.FC = () => {
               <option value="phase-2">Unlocks at 25s (Phase 2)</option>
               <option value="phase-3">Unlocks at 30s (Phase 3)</option>
               <option value="phase-4">Unlocks at 35s (Phase 4)</option>
-              <option value="phase-5">Unlocks at 45s (Phase 5)</option>
               <option value="cooldown">Has Global Cooldown (&gt; 0s)</option>
               <option value="permission">Online Server Check Required</option>
             </select>
@@ -109,11 +108,11 @@ export const AvailabilityTable: React.FC = () => {
           title="Elapsed race time milestones when new tiers of items unlock in item boxes."
         >
           <div className="kpi-label">Opening Lockout Tiers ⓘ</div>
-          <div className="kpi-value">0s • 25s • 30s • 35s • 45s</div>
+          <div className="kpi-value">0s • 25s • 30s • 35s</div>
         </div>
         <div
           className="kpi-box has-tooltip"
-          title="Blooper (30s), Kamek (45s), Spiny Shell (90s), and Lightning (90s) trigger a room-wide cooldown after use."
+          title="Blooper (30s / 26s online), Kamek (45s / 41s online), Spiny Shell (90s / 86s online), and Lightning (90s / 86s online) start their room-wide cooldown when pulled, not when used."
         >
           <div className="kpi-label">Global Cooldown Items ⓘ</div>
           <div className="kpi-value">{TOTAL_COOLDOWN_ITEMS} Items</div>
@@ -148,7 +147,7 @@ export const AvailabilityTable: React.FC = () => {
               </th>
               <th
                 className="th-tooltip"
-                title="Number of individual item pieces or throws spawned from a single item box pull (for example, 3 for Triple items, 8 for Fire/Ice Flower, 12 for Hammer)."
+                title="Number of individual item pieces or throws spawned from a single item box pull (for example, 3 for Triple items, 8 for Fire/Ice Flower, 4 for Hammer)."
               >
                 <span>Racer Pull Count</span> <span className="info-icon">?</span>
               </th>
@@ -166,7 +165,7 @@ export const AvailabilityTable: React.FC = () => {
               </th>
               <th
                 className="th-tooltip"
-                title="Wait timer after this item is used before any racer in the room can pull another one."
+                title="Room-wide wait timer starting when the item is pulled (not used). Online rooms subtract 4s (86s, 41s, 26s)."
               >
                 <span>Global Cooldown</span> <span className="info-icon">?</span>
               </th>
@@ -272,14 +271,22 @@ export const AvailabilityTable: React.FC = () => {
                     className="mono-cell"
                     title={
                       item.cooldownSeconds === 0
-                        ? 'No global cooldown after use.'
-                        : `After this item is used, no racer can pull another ${item.name} for ${item.cooldownSeconds} seconds.`
+                        ? 'No global cooldown.'
+                        : `Cooldown starts when ${item.name} is pulled (not used): ${item.cooldownSeconds}s offline / ${Math.max(0, item.cooldownSeconds - 4)}s online.${
+                            item.key === 'KouraB'
+                              ? ' Holding past cooldown then throwing immediately allows a re-pull.'
+                              : item.key === 'Thunder'
+                                ? ' Room cap is 3, so another can be pulled once cooldown expires even while held.'
+                                : ''
+                          }`
                     }
                   >
                     {item.cooldownSeconds === 0 ? (
                       <span style={{ color: 'var(--text-muted)' }}>0s (None)</span>
                     ) : (
-                      <span>{item.cooldownSeconds}s</span>
+                      <span>
+                        {item.cooldownSeconds}s <small className="cooldown-sub">from pull</small>
+                      </span>
                     )}
                   </td>
 
@@ -306,9 +313,17 @@ export const AvailabilityTable: React.FC = () => {
                       ) : (
                         <span
                           className="rule-tag no-dup"
-                          title="Duplicate Slot Prevention: A racer holding this item in Slot 1 cannot roll a second copy in Slot 2."
+                          title="Duplicate Slot Prevention: A single racer holding this item in Slot 1 cannot roll a second copy in Slot 2."
                         >
-                          1 per Racer
+                          No 2x Slot
+                        </span>
+                      )}
+                      {ORBITING_TRIPLES.has(item.key) && (
+                        <span
+                          className="rule-tag triple"
+                          title="Orbiting Triple Lockout: Holding Triple Bananas, Triple Green Shells, or Triple Red Shells in Slot 1 blocks all three in Slot 2. Triple Mushrooms are exempt."
+                        >
+                          Orbiting Triple
                         </span>
                       )}
                       {item.isEnablePermission && (

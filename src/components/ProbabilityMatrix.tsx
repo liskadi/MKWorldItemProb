@@ -42,7 +42,7 @@ export const ProbabilityMatrix: React.FC<ProbabilityMatrixProps> = ({
 }) => {
   const [players, setPlayers] = useState<PlayerCountOption>(12);
   const [layout24, setLayout24] = useState<Matrix24Layout>('expanded');
-  const [phaseId, setPhaseId] = useState<number>(5);
+  const [phaseId, setPhaseId] = useState<number>(4);
   const [tableId, setTableId] = useState<TableId>('ItemTableStandard');
   const [displayMode, setDisplayMode] = useState<MatrixDisplayMode>('pct');
   const [hideZero, setHideZero] = useState<boolean>(false);
@@ -82,7 +82,7 @@ export const ProbabilityMatrix: React.FC<ProbabilityMatrixProps> = ({
           <h2>Interactive Item Probability Table</h2>
           <p className="panel-desc">
             Switch between <strong>12 Players</strong> and <strong>24 Players</strong> and scrub across the{' '}
-            <strong>5 Opening-to-Normal Race Phases</strong>. Click any cell to inspect it in the Probability
+            <strong>4 Opening-to-Normal Race Phases</strong>. Click any cell to inspect it in the Probability
             Calculator below.
           </p>
         </div>
@@ -201,7 +201,7 @@ export const ProbabilityMatrix: React.FC<ProbabilityMatrixProps> = ({
               className={`checkbox-pill ${lockedCountInPhase === 0 ? 'pill-muted' : ''}`}
               title={
                 lockedCountInPhase === 0
-                  ? 'All 27 items are unlocked in Phase 5 (45s+). Switch to Phases 1–4 (0s–45s) to see time-locked rows hidden.'
+                  ? 'All 27 items are unlocked in Phase 4 (35s+). Switch to Phases 1–3 (0s–35s) to see time-locked rows hidden.'
                   : `Hides the ${lockedCountInPhase} items that are locked out during Phase ${activePhase.id}.`
               }
             >

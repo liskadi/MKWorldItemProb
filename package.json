@@ -1,9 +1,9 @@
 {
   "name": "mkworld-item-prob",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
-  "description": "Mario Kart World (v1.8.0) Interactive Item Probability Table, Availability Caps & Scenario Calculator",
+  "description": "Mario Kart World (v1.9.0) Interactive Item Probability Table, Availability Caps & Scenario Calculator",
   "type": "module",
   "scripts": {
     "dev": "vite",

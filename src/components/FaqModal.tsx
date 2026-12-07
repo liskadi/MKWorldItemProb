@@ -16,13 +16,13 @@ export const FAQ_ITEMS: FaqItem[] = [
       <>
         <p>
           <strong>MKWorldItemProb</strong> is an interactive item probability matrix, global availability cap reference,
-          and real-time scenario calculator for <em>Mario Kart World</em> (<code>v1.8.0</code>).
+          and real-time scenario calculator for <em>Mario Kart World</em> (<code>v1.9.0</code>).
         </p>
         <p>
           Unlike traditional community charts built from manual item-box sampling, every weight, timing gate, position
           clamp, and cap in this application was extracted directly by <strong>liskadi</strong> through static
-          decompilation and reverse engineering of the game&apos;s executable binary (<code>main.elf</code>) and
-          parameter archives (<code>general_format.Product_180.sarc.zs</code>).
+          decompilation and reverse engineering of the game&apos;s executable binary (<code>main</code>) and
+          parameter archives (<code>general_format.Product_190.sarc.zs</code>).
         </p>
       </>
     ),
@@ -35,9 +35,9 @@ export const FAQ_ITEMS: FaqItem[] = [
       <>
         <p>
           To reconstruct the exact item roulette logic, <strong>liskadi</strong> decompiled the ARM64 item-slot
-          director routines in <code>main.elf</code> and mapped how the game reads its binary parameter tables (
+          director routines in <code>main</code> and mapped how the game reads its binary parameter tables (
           <code>24KartRace.game__ItemTableGParam.bgyml</code> and{' '}
-          <code>RaceCommon.game__ItemSlotDirectorGParam.bgyml</code>).
+          <code>Default.game__ItemOwnerGParam.bgyml</code>).
         </p>
         <p>
           This reverse-engineering work revealed the complete multi-stage decision pipeline: how player placements map into
@@ -60,9 +60,14 @@ export const FAQ_ITEMS: FaqItem[] = [
           for your effective placement pool and setting <code>W = 0</code> for any item that is currently:
         </p>
         <ul>
-          <li>Locked out by the opening race timer (first 25s, 30s, 35s, or 45s)</li>
-          <li>Blocked by duplicate slot prevention (already held in your first item slot)</li>
-          <li>On an active room-wide post-use cooldown or at its maximum simultaneous race cap</li>
+          <li>Locked out by the opening race timer (first 25s, 30s, or 35s)</li>
+          <li>
+            Blocked by Slot 2 restrictions (<code>No 2x Slot</code> duplicate prevention, or holding an orbiting triple —{' '}
+            <strong>Triple Bananas</strong>, <strong>Triple Green Shells</strong>, or{' '}
+            <strong>Triple Red Shells</strong> — which blocks all three in Slot 2; <strong>Triple Mushrooms</strong>{' '}
+            remain allowed)
+          </li>
+          <li>On an active room-wide cooldown (started when pulled) or at its maximum simultaneous race cap</li>
         </ul>
         <p>
           The exact probability of rolling any remaining eligible item is its active weight divided by the sum of all
@@ -74,36 +79,34 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'five-time-phases-and-clamps',
     tag: 'Phases & Clamps',
-    question: 'Why are there 5 Race Time Phases (0s to 45s+), and what do "Clamped" positions mean?',
+    question: 'Why are there 4 Race Time Phases (0s to 35s+), and what do "Clamped" positions mean?',
     answer: (
       <>
         <p>
           <em>Mario Kart World</em> does not activate its full item table immediately when a race starts. Instead, the
-          first 45 seconds of every race progress through <strong>5 time phases</strong> controlled by two mechanisms:
+          first 35 seconds of every race progress through <strong>4 time phases</strong> controlled by two mechanisms:
           per-item opening lockout timers and opening placement clamps:
         </p>
         <ul>
           <li>
-            <strong>Phase 1 (0s – 25s):</strong> Only 11 basic items are unlocked (16 high-impact items are locked out).
-            In addition, opening position clamps force <code>1st</code> place to pull from <code>4th</code> place&apos;s
-            item pool, <code>2nd–5th</code> to pull from <code>5th</code>, and <code>7th+</code> to pull from{' '}
-            <code>7th</code> so the opening pack isn&apos;t immediately flooded with power items.
+            <strong>Phase 1 (0s – 25s):</strong> Only 10 basic items are unlocked (17 items, including Triple Green
+            Shells as of <code>v1.9.0</code>, are locked out). In addition, opening position clamps force{' '}
+            <code>1st</code> place to pull from <code>4th</code> place&apos;s item pool, <code>2nd–4th</code> to pull
+            from <code>5th</code>, and <code>8th+</code> to pull from <code>7th</code> so the opening pack isn&apos;t
+            immediately flooded with power items.
           </li>
           <li>
             <strong>Phase 2 (25s – 30s):</strong> Front and mid-pack clamps expire (<code>1st–7th</code> pull normally)
-            and 9 mid-tier items unlock, while <code>8th+</code> remains clamped to <code>7th</code> place&apos;s pool
-            for 5 more seconds.
+            and 10 mid-tier items (including Triple Green Shells) unlock, while <code>8th+</code> remains clamped to{' '}
+            <code>7th</code> place&apos;s pool for 5 more seconds.
           </li>
           <li>
             <strong>Phase 3 (30s – 35s):</strong> All position clamps expire so every placement pulls its true pool, and
             Super Horn, Blooper, Kamek, and Bullet Bill unlock.
           </li>
           <li>
-            <strong>Phase 4 (35s – 45s):</strong> Golden Mushroom and Spiny Shell (Blue Shell) unlock.
-          </li>
-          <li>
-            <strong>Phase 5 (45s+):</strong> Lightning unlocks, making all 27 race items and all placement pools 100%
-            active.
+            <strong>Phase 4 (35s+):</strong> Golden Mushroom, Spiny Shell (Blue Shell), and Lightning (moved up from 45s
+            in <code>v1.9.0</code>) unlock, making all 27 race items and all placement pools 100% active.
           </li>
         </ul>
       </>
@@ -120,12 +123,12 @@ export const FAQ_ITEMS: FaqItem[] = [
           <code>12th</code>). In a 12-player race, each placement maps 1-to-1 to its matching pool.
         </p>
         <p>
-          In a 24-player race, the game uses a decompiled rank-conversion lookup table (<code>rankConvTable</code>) that
-          groups the 24 placements into those 12 pools: <code>1st → 1st</code>, <code>2nd → 2nd</code>,{' '}
-          <code>3rd → 3rd</code>, <code>4th–5th → 4th</code>, <code>6th–7th → 5th</code>, <code>8th–10th → 6th</code>,{' '}
-          <code>11th–13th → 7th</code>, <code>14th–16th → 8th</code>, <code>17th–19th → 9th</code>,{' '}
-          <code>20th–21st → 10th</code>, <code>22nd–23rd → 11th</code>, and <code>24th → 12th</code>. You can view
-          24-player probabilities either across all 24 individual placements or condensed into the 12 grouped tiers.
+          In a 24-player race, the game uses <code>ItemRankTable</code> to group the 24 placements into those 12 pools:{' '}
+          <code>1st → 1st</code>, <code>2nd → 2nd</code>, <code>3rd → 3rd</code>, <code>4th → 4th</code>,{' '}
+          <code>5th → 5th</code>, <code>6th–7th → 6th</code>, <code>8th–10th → 7th</code>, <code>11th–14th → 8th</code>,{' '}
+          <code>15th–18th → 9th</code>, <code>19th–21st → 10th</code>, <code>22nd–23rd → 11th</code>, and{' '}
+          <code>24th → 12th</code>. You can view 24-player probabilities either across all 24 individual placements or
+          condensed into the 12 grouped tiers.
         </p>
       </>
     ),
@@ -158,18 +161,32 @@ export const FAQ_ITEMS: FaqItem[] = [
           <li>
             <strong>World Racer Cap &amp; Max Held:</strong> Each item type has a maximum limit on how many instances
             can exist on the course and in racer inventories at the same time (for example, at most 1 Spiny Shell, 1
-            Blooper, 1 Kamek, or 3 Bullet Bills/Lightnings). Multi-piece items like Triple Shells (<code>3</code> per
-            pull) or Fire/Ice Flowers (<code>8</code> per pull) deduct their piece count from the shared cap.
+            Blooper, 1 Kamek, 3 Bullet Bills/Lightnings, or 150 Mushrooms as of <code>v1.9.0</code>). Items without an
+            explicit cap entry (<strong>Coin</strong>, <strong>Feather</strong>, and <strong>Hammer</strong>) inherit
+            the engine default cap of <code>100</code> actors — meaning all <code>12/12</code> or <code>24/24</code>{' '}
+            racers (including both 1st and 2nd) can hold a Coin or Feather at the same time, while{' '}
+            <code>No 2x Slot</code> only stops one racer from holding two copies. Multi-piece items like Triple Shells (
+            <code>3</code> per pull) or Fire/Ice Flowers (<code>8</code> per pull) deduct their piece count from the
+            shared cap.
           </li>
           <li>
-            <strong>Global Cooldown:</strong> Four items trigger a room-wide cooldown timer after use during which no
-            racer can roll another copy: <strong>Blooper (30s)</strong>, <strong>Kamek (45s)</strong>,{' '}
-            <strong>Spiny Shell (90s)</strong>, and <strong>Lightning (90s)</strong>.
+            <strong>Global Cooldown (Starts on Pull):</strong> Four items trigger a room-wide cooldown timer{' '}
+            <strong>when pulled</strong> (not when used): <strong>Blooper (30s)</strong>,{' '}
+            <strong>Kamek (45s)</strong>, <strong>Spiny Shell (90s)</strong>, and <strong>Lightning (90s)</strong>.
+            Online matches subtract <code>4s</code> (<code>26s</code>, <code>41s</code>, <code>86s</code>,{' '}
+            <code>86s</code>). For example, if a player holds a Spiny Shell past 90s (86s online) and then uses it,
+            its cooldown has already finished and clearing the 1-per-room cap lets another racer pull one on the very
+            next item set; because Lightning has a room cap of <code>3</code>, another can even be pulled after the
+            cooldown expires while the first is held.
           </li>
           <li>
-            <strong>Online Server Check:</strong> In online matches, restricted items marked with{' '}
-            <code>Online Server Check</code> require real-time verification from the game server while your item
-            roulette spins to guarantee that global caps and cooldowns are never exceeded across the room.
+            <strong>Online Server Check &amp; Anti-Cheat Limits:</strong> In online matches, restricted items marked
+            with <code>Online Server Check</code> require real-time verification from the game server while your item
+            roulette spins to guarantee that global caps and cooldowns are never exceeded across the room. Additionally,{' '}
+            <code>v1.9.0</code> enforces per-player online Anti-Cheat (<code>AC</code>) limits on{' '}
+            <strong>Spiny Shell</strong> and <strong>Lightning</strong>: up to <code>3</code> uses per item before{' '}
+            <code>3:00</code> in normal races (or <code>6</code> uses before <code>8:00</code> in long races like
+            Knockout Tour), and forbidden before <code>30s</code>.
           </li>
         </ul>
       </>
@@ -182,15 +199,18 @@ export const FAQ_ITEMS: FaqItem[] = [
     answer: (
       <>
         <p>
-          In <em>Mario Kart World</em>, the <strong>Single Mushroom</strong> is the only pullable race item that a
-          racer is allowed to hold in both inventory slots at the same time. For all other 26 items, holding the item in
-          Slot 1 forces its weight to <code>0</code> when rolling for Slot 2.
+          In <em>Mario Kart World</em> (<code>IsEnableSame = false</code>), <strong>no</strong> pullable race item can
+          be rolled in Slot 2 if you already hold that item in Slot 1. In addition, holding any orbiting triple item (
+          <strong>Triple Bananas</strong>, <strong>Triple Green Shells</strong>, or <strong>Triple Red Shells</strong>)
+          in Slot 1 blocks all three orbiting triples from rolling in Slot 2 — whereas{' '}
+          <strong>Triple Mushrooms</strong> are exempt (holding an orbiting triple still allows Triple Mushrooms in
+          Slot 2, and holding Triple Mushrooms only blocks another Triple Mushroom).
         </p>
         <p>
           When you hit a <strong>Double Item Box</strong> with two empty slots, your second slot&apos;s probability
-          distribution dynamically shifts based on whichever item landed in Slot 1. The calculator in Section 03
-          evaluates all 27 possible Slot 1 outcomes and computes the exact conditional probability of pulling at least
-          one copy of your target item across both slots.
+          distribution dynamically shifts based on whichever item landed in Slot 1. If Slot 1 is already occupied, only
+          Slot 2 is rolled. Section 03&apos;s calculator evaluates all eligible Slot 1/Slot 2 paths — including active
+          Section 3 <strong>Room State</strong> caps and cooldowns — to give exact conditional odds.
         </p>
       </>
     ),
@@ -244,7 +264,7 @@ export const FaqModal: React.FC<FaqModalProps> = ({ isOpen, onClose }) => {
             <div className="section-eyebrow">REVERSE ENGINEERING &amp; METHODOLOGY FAQ</div>
             <h2 id="faq-modal-title">Frequently Asked Questions</h2>
             <p className="faq-modal-subtitle">
-              How <strong>MKWorldItemProb</strong> works and how <em>Mario Kart World</em> (<code>v1.8.0</code>) was
+              How <strong>MKWorldItemProb</strong> works and how <em>Mario Kart World</em> (<code>v1.9.0</code>) was
               decompiled by <strong>liskadi</strong>.
             </p>
           </div>

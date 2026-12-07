@@ -16,7 +16,7 @@ export const App: React.FC = () => {
     itemKey: 'Star',
     placement: 8,
     lobbySize: 12,
-    seconds: 45,
+    seconds: 35,
     tableId: 'ItemTableStandard',
   });
   const [isFaqOpen, setIsFaqOpen] = useState<boolean>(false);
@@ -56,8 +56,8 @@ export const App: React.FC = () => {
         <div className="container footer-wrapper">
           <div className="footer-inner">
             <div className="footer-left">
-              <strong>MKWorldItemProb v1.0.0</strong> • Decompiled Mario Kart World v1.8.0 (
-              <code>main.elf</code> &amp; <code>general_format.Product_180.sarc.zs</code>)
+              <strong>MKWorldItemProb v1.1.0</strong> • Decompiled Mario Kart World v1.9.0 (
+              <code>main</code> &amp; <code>general_format.Product_190.sarc.zs</code>)
             </div>
 
             <div className="footer-right">

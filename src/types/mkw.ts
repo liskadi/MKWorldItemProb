@@ -8,7 +8,6 @@ export type AvailabilityFilter =
   | 'phase-2'
   | 'phase-3'
   | 'phase-4'
-  | 'phase-5'
   | 'cooldown'
   | 'permission';
 
@@ -60,7 +59,8 @@ export interface MKWDataPayload {
   tablesMeta: TableMeta[];
   itemTables: Record<TableId, Record<string, number[]>>;
   itemRankTable: Record<number, number[]>;
-  farDistances: number[];
+  farDistanceByPlacement: Record<number, number>;
+  additionalFarDistance: number;
 }
 
 export interface EffectiveRankInfo {
@@ -86,4 +86,9 @@ export interface ColumnDistribution {
   rankInfo: EffectiveRankInfo;
   totalWeight: number;
   items: Record<string, ItemProbabilityCell>;
+}
+
+export interface RoomItemState {
+  heldByOthers: Record<string, number>;
+  onCooldown: string[];
 }
